@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.7.6;
+pragma solidity 0.8.28;
 
 /**
  * @dev This contract provides a basic access control mechanism, where there is an account (an owner) that can be granted exclusive access to

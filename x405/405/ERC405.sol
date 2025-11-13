@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.7.6;
+pragma solidity 0.8.28;
 
-import "@openzeppelin/contracts/introspection/IERC165.sol";
-import "@openzeppelin/contracts/math/SafeMath.sol";
+import "../utils/IERC165.sol";
 import "./IERC405.sol";
 import "./ERC20.sol";
 import "./ERC1155.sol";
 import "./Ownable.sol";
 
 abstract contract ERC405 is ERC20, ERC1155, Ownable {
-    using SafeMath for uint256;
     uint256 private _conversionRate;
     uint256 private _inscriptionTotalSupply;
     uint256 private _inscriptionTotalMinted;
@@ -39,7 +37,7 @@ abstract contract ERC405 is ERC20, ERC1155, Ownable {
             _name,
             _symbol,
             _decimals,
-            _initialConversionRate.mul(_inscriptionSupply)
+            _initialConversionRate * _inscriptionSupply
         );
         _conversionRate = _initialConversionRate;
         _inscriptionTotalSupply = _inscriptionSupply;
@@ -76,12 +74,12 @@ abstract contract ERC405 is ERC20, ERC1155, Ownable {
 
     function safeMint(address to, uint256 amount) internal virtual {
         require(
-            totalMinted().add(amount) <= _inscriptionTotalSupply,
+            totalMinted() + amount <= _inscriptionTotalSupply,
             "Total Supply Exceeded."
         );
-        _inscriptionTotalMinted = _inscriptionTotalMinted.add(amount);
+        _inscriptionTotalMinted = _inscriptionTotalMinted + amount;
         ERC1155.mint(to, _nftId, amount);
-        ERC20.mint(to, amount.mul(_conversionRate).mul(_getFullDecimals()));
+        ERC20.mint(to, amount * _conversionRate * _getFullDecimals());
     }
 
     function transfer(address recipient, uint256 amount) public returns (bool) {
@@ -110,9 +108,7 @@ abstract contract ERC405 is ERC20, ERC1155, Ownable {
         uint256 value,
         bytes calldata data
     ) public {
-        uint256 transferAmount = value.mul(_conversionRate).mul(
-            _getFullDecimals()
-        );
+        uint256 transferAmount = value * _conversionRate * _getFullDecimals();
         _beforeTokenTransfer(from, to, transferAmount);
         ERC1155._safeTransferFrom(from, to, id, value);
         ERC20._transfer(from, to, transferAmount);
@@ -127,9 +123,7 @@ abstract contract ERC405 is ERC20, ERC1155, Ownable {
         bytes calldata data
     ) public {
         require(ids.length <= 1 && ids[0] == _nftId, "Insufficient Balance.");
-        uint256 transferAmount = values[0].mul(_conversionRate).mul(
-            _getFullDecimals()
-        );
+        uint256 transferAmount = values[0] * _conversionRate * _getFullDecimals();
         _beforeTokenTransfer(from, to, transferAmount);
         ERC1155._safeBatchTransferFrom(from, to, ids, values);
         ERC20._transfer(from, to, transferAmount);
@@ -153,14 +147,14 @@ abstract contract ERC405 is ERC20, ERC1155, Ownable {
         uint256 _erc20TokenReceiverBalance = ERC20.balanceOf(receiver);
 
         uint256 _expectedSenderNFT = _erc20TokenSenderBalance
-            .div(_conversionRate)
-            .div(_getFullDecimals());
+            / _conversionRate
+            / _getFullDecimals();
         uint256 _expectedReceiverNFT = _erc20TokenReceiverBalance
-            .div(_conversionRate)
-            .div(_getFullDecimals());
+            / _conversionRate
+            / _getFullDecimals();
 
         if (_expectedSenderNFT < _nftSenderBalance) {
-            uint256 _senderMinusNFT = _nftSenderBalance.sub(_expectedSenderNFT);
+            uint256 _senderMinusNFT = _nftSenderBalance - _expectedSenderNFT;
             ERC1155._transferFrom(
                 sender,
                 address(this),
@@ -196,16 +190,14 @@ abstract contract ERC405 is ERC20, ERC1155, Ownable {
         uint256 _nftSenderBalance = ERC1155.balanceOf(msg.sender, _nftId);
         uint256 _erc20TokenSenderBalance = ERC20.balanceOf(msg.sender);
 
-        uint256 _expectedSenderNFT = _erc20TokenSenderBalance
-            .div(_conversionRate)
-            .div(_getFullDecimals());
+        uint256 _expectedSenderNFT = _erc20TokenSenderBalance / (_conversionRate * _getFullDecimals());
 
         if (_expectedSenderNFT < _nftSenderBalance) {
             ERC1155._transferFrom(
                 msg.sender,
                 address(this),
                 _nftId,
-                _nftSenderBalance.sub(_expectedSenderNFT)
+                _nftSenderBalance - _expectedSenderNFT
             );
         }
 
