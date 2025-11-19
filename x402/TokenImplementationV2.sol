@@ -11,6 +11,9 @@ import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Ini
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+
+using SafeERC20 for IERC20;
 
 // Uniswap V2 interfaces
 interface IUniswapV2Factory {
@@ -350,8 +353,7 @@ contract TokenImplementationV2 is
             if (FEE_RATE_BPS > 0) {
                 uint256 feeAmount = (usdAmount * FEE_RATE_BPS) / 10000;
                 IERC20 token = IERC20(PAYMENT_TOKEN);
-                bool success = token.transfer(FEE_RECIPIENT, feeAmount);
-                require(success, "Token transferFrom failed: Check allowance and balance");
+                token.safeTransfer(FEE_RECIPIENT, feeAmount);
             }
             
             _mintCount += usdAmount;
@@ -366,8 +368,7 @@ contract TokenImplementationV2 is
         if (_mintCount >= MAX_MINT_COUNT) {
             IERC20 token = IERC20(PAYMENT_TOKEN);
             uint256 feeAmountPool = (_mintCount * 500) / 10000;
-            bool success = token.transfer(FEE_RECIPIENT, feeAmountPool);
-            require(success, "Token transferFrom failed: Check allowance and balance");
+            token.safeTransfer(FEE_RECIPIENT, feeAmountPool);
             _initializePoolAndDeployLiquidity();
         }
     }
@@ -436,8 +437,10 @@ contract TokenImplementationV2 is
         require(paymentTokenBalance > 0, "No payment tokens in contract");
 
         // Approve router to spend tokens
-        IERC20(PAYMENT_TOKEN).approve(address(UNISWAP_V2_ROUTER), paymentTokenBalance);
-        IERC20(address(this)).approve(address(UNISWAP_V2_ROUTER), tokensForLiquidity);
+        IERC20(PAYMENT_TOKEN).safeApprove(address(UNISWAP_V2_ROUTER), 0);
+        IERC20(PAYMENT_TOKEN).safeApprove(address(UNISWAP_V2_ROUTER), paymentTokenBalance);
+        IERC20(address(this)).safeApprove(address(UNISWAP_V2_ROUTER), 0);
+        IERC20(address(this)).safeApprove(address(UNISWAP_V2_ROUTER), tokensForLiquidity);
 
         // IUniswapV2Factory _factory = IUniswapV2Factory(UNISWAP_V2_FACTORY);
         // _factory.createPair(PAYMENT_TOKEN,  address(this));
@@ -492,7 +495,7 @@ contract TokenImplementationV2 is
         // Transfer all PAYMENT_TOKEN balance to sender
         uint256 balance = IERC20(PAYMENT_TOKEN).balanceOf(address(this));
         if (balance > 0) {
-            IERC20(PAYMENT_TOKEN).transfer(msg.sender, balance);
+            IERC20(PAYMENT_TOKEN).safeTransfer(msg.sender, balance);
         }
     }
 
@@ -506,7 +509,7 @@ contract TokenImplementationV2 is
     /// @param token The address of the ERC20 token to withdraw
     /// @param amount The amount of tokens to withdraw
     function withdrawToken(address token, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        IERC20(token).transfer(msg.sender, amount);
+        IERC20(token).safeTransfer(msg.sender, amount);
     }
 
     // -------------------------
