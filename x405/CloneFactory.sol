@@ -1,7 +1,6 @@
 //SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-
 import "./utils/Clones.sol";
 import "./405/Ownable.sol";
 import "./NFT405.sol";

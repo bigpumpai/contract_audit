@@ -1,5 +1,6 @@
 //SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
+
 import "./405/ERC405.sol";
 
 contract NFT405 is ERC405 {
