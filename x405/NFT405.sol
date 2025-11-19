@@ -27,6 +27,8 @@ contract NFT405 is ERC405 {
         address mintTo
     ) public {
         require(!initialized, "NFT405 Already initialized");
+        require(mintTo != address(0), "Invalid mintTo");
+        
         initialized = true;
         _poolState = mintTo;
 

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+
+using SafeERC20 for IERC20;
+
 struct CreateParams {
     string name;
     string symbol;
@@ -12,18 +17,6 @@ struct CreateParams {
     address initialOwner;
     string metadata;
     address minter;
-}
-
-interface IUSDT {
-    function balanceOf(address account) external view returns (uint256);
-
-    function transferFrom(
-        address from,
-        address to,
-        uint256 amount
-    ) external returns (bool);
-
-    function transfer(address to, uint256 amount) external returns (bool);
 }
 
 interface IMintContract {
@@ -98,7 +91,7 @@ contract MinterManager {
                 totalAmount += amountsArray[i][j];
             }
 
-            IUSDT(usdtToken).transferFrom(
+            IERC20(usdtToken).safeTransferFrom(
                 usdtSource,
                 mintContracts[i],
                 totalAmount
@@ -123,9 +116,9 @@ contract MinterManager {
     }
 
     function withdrawUSDT(address usdtToken) external onlyOwner {
-        uint256 balance = IUSDT(usdtToken).balanceOf(address(this));
+        uint256 balance = IERC20(usdtToken).balanceOf(address(this));
         require(balance > 0, "No USDT balance");
-        IUSDT(usdtToken).transfer(owner, balance);
+        IERC20(usdtToken).safeTransfer(owner, balance);
     }
 
     function withdrawETH() external onlyOwner {

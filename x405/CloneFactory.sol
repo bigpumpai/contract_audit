@@ -50,6 +50,7 @@ contract CloneFactory is Ownable {
         string memory _vanitySuffix
     ) external payable onlyAllowed returns (address) {
         require(msg.value >= _vanityFee, "Insufficient fee");
+        require(_feeAddress != address(0), "Invalid feeAddress");
         
         address predictedAddress = Clones.predictDeterministicAddress(
             tokenImplementation,
